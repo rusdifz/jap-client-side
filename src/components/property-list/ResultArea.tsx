@@ -36,68 +36,35 @@ const ResultListArea: React.FC<Props> = ({
     >
       <div className="container">
         <div className="listing-header-filter d-sm-flex justify-content-between align-items-center mb-40 lg-mb-3">
-          {/* area showing */}
           <div>
             Showing{' '}
             <span className="color-dark fw-500">
               {properties.length > 0
-                ? pagination.page == pagination.total_page
+                ? pagination.page === pagination.total_page
                   ? pagination.total
                   : properties.length * pagination.page
                 : 0}
-            </span>
-            of
+            </span>{' '}
+            of{' '}
             <span className="color-dark fw-500">
               {properties.length > 0 ? pagination.total : 0}
-            </span>
+            </span>{' '}
             results
           </div>
-
-          {/* buat sort data */}
-          {/* <div className="d-flex align-items-center xs-mt-20">
-            <div className="short-filter d-flex align-items-center">
-              <div className="fs-16 me-2">Short by:</div>
-              <NiceSelect
-                className="nice-select"
-                options={optionSort}
-                defaultCurrent={sortOptionNew}
-                onChange={handleSortNewChange}
-                name=""
-                placeholder=""
-              />
-            </div>
-
-            <Link
-              href={`/${style ? 'listing_12' : 'listing_04'}`}
-              className="tran3s layout-change rounded-circle ms-auto ms-sm-3"
-              data-bs-toggle="tooltip"
-              title="Switch To List View"
-            >
-              <i className="fa-regular fa-bars"></i>
-            </Link>
-          </div> */}
-          {/* buat sort data */}
         </div>
 
-        {/* buat list data */}
-
         {isLoading ? (
-          // <Skeleton />
           <div>
             <div className="row gx-xxl-6">
-              {dataLoad.map((property, index: number) => (
-                <div
-                  key={index}
-                  className="col-lg-3 col-md-6  d-flex mb-50 wow fadeInUp"
-                  data-wow-delay={'0,' + index + 1}
-                >
+              {dataLoad.map((_, index: number) => (
+                <div key={index} className="col-lg-3 col-md-6 d-flex mb-50">
                   <div
-                    className={`listing-card-one shadow border-25  ${
+                    className={`listing-card-one shadow border-25 ${
                       style ? 'border-layout' : ''
                     }`}
                   >
                     <div className="property-info p-25">
-                      <Skeleton />
+                      <Skeleton active />
                     </div>
                   </div>
                 </div>
@@ -110,11 +77,10 @@ const ResultListArea: React.FC<Props> = ({
               {properties.map((property: IProperties, index: number) => (
                 <div
                   key={property.property_id}
-                  className="col-lg-3 col-md-6  d-flex mb-50 wow fadeInUp"
-                  data-wow-delay={'0,' + index + 1}
+                  className="col-lg-3 col-md-6 d-flex mb-50"
                 >
                   <div
-                    className={`listing-card-one shadow border-25  ${
+                    className={`listing-card-one shadow border-25 ${
                       style ? 'border-layout' : ''
                     }`}
                   >
@@ -122,7 +88,7 @@ const ResultListArea: React.FC<Props> = ({
                       <div className="position-relative overflow-hidden">
                         <div
                           className={`tag border-30 ${
-                            property.property_status == PropertyStatusEnum.LEASE
+                            property.property_status === PropertyStatusEnum.LEASE
                               ? 'sale'
                               : 'rent'
                           }`}
@@ -131,9 +97,9 @@ const ResultListArea: React.FC<Props> = ({
                         </div>
 
                         <div className="carousel-inner">
-                          <div key={index} className={`carousel-item active`}>
+                          <div key={index} className="carousel-item active">
                             <Link
-                              href={'properties/' + property.slug}
+                              href={`/properties/${property.slug}`}
                               className="d-block"
                             >
                               <Image
@@ -141,9 +107,9 @@ const ResultListArea: React.FC<Props> = ({
                                   property.thumbnail ??
                                   '/assets/images/category-dummy/cat-1.png'
                                 }
-                                width={200}
-                                height={200}
-                                alt=""
+                                width={320}
+                                height={220}
+                                alt={`${property.name} - ${property.location ?? 'Jakarta'}`}
                                 className="image-aja"
                               />
                             </Link>
@@ -156,24 +122,24 @@ const ResultListArea: React.FC<Props> = ({
                       <ul className="style-none feature d-flex flex-wrap align-items-center justify-content-between">
                         <li className="d-flex align-items-center">
                           <Image
-                            src={'/assets/images/icon/icon_04.svg'}
+                            src="/assets/images/icon/icon_04.svg"
                             alt=""
                             width={17}
                             height={17}
-                            className="lazy-img icon me-2"
+                            className="icon me-2"
                           />
                           <span
                             className="ms-2 fs-14"
                             style={{ fontWeight: 700 }}
                           >
-                            {property.spesification?.property_size}/sqm
+                            {property.spesification?.property_size ?? '-'}/sqm
                           </span>
                         </li>
 
                         <li className="d-flex align-items-center">
                           <strong className="color-dark">
                             {formatCurrency(
-                              `IDR ${property.price.rent_average.toString()}`,
+                              `IDR ${property.price?.rent_average ?? 0}`,
                             )}
                           </strong>
                         </li>
@@ -182,16 +148,13 @@ const ResultListArea: React.FC<Props> = ({
                       <div className="pl-footer top-border d-flex align-items-center justify-content-between" />
 
                       <div>
-                        <span
-                          className=""
-                          style={{ color: '#c43820', fontWeight: 500 }}
-                        >
-                          {property.property_type[0]}
+                        <span style={{ color: '#c43820', fontWeight: 500 }}>
+                          {property.property_type?.[0] ?? ''}
                         </span>
                       </div>
 
                       <Link
-                        href={'properties/' + property.slug}
+                        href={`/properties/${property.slug}`}
                         className="title-one"
                         style={{ fontWeight: 650, fontSize: 22 }}
                       >
@@ -204,7 +167,6 @@ const ResultListArea: React.FC<Props> = ({
               ))}
             </div>
 
-            {/* buat list data */}
             <div className="pt-50 md-pt-20 text-center">
               <ReactPaginate
                 breakLabel="..."
@@ -215,13 +177,12 @@ const ResultListArea: React.FC<Props> = ({
                 previousLabel={<i className="fa-regular fa-chevron-left"></i>}
                 renderOnZeroPageCount={null}
                 className="pagination-two d-inline-flex align-items-center justify-content-center style-none"
-                forcePage={pagination.page - 1}
+                forcePage={Math.max(0, pagination.page - 1)}
               />
             </div>
           </div>
         ) : (
           <div className="h-200">
-            {' '}
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
           </div>
         )}

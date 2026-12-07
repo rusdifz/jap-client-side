@@ -46,7 +46,7 @@ export const selectOffice = (state: { offices: OfficeState }) =>
 export const selectOfficePagination = (state: { offices: OfficeState }) =>
   state?.offices?.officePagination;
 
-export const selectLoadingOffice = (state: { offices: OfficeState }) => {
+export const selectLoadingOffice = (state: { offices: OfficeState }) =>
   state?.offices?.setLoadingOffice;
-};
+
 export default officeReducer;

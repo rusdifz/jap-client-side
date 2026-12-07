@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { Rating } from 'react-simple-star-rating';
 import Slider from 'react-slick';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Skeleton } from 'antd';
 import useSWR from 'swr';
 
@@ -40,41 +40,39 @@ const setting = {
   ],
 };
 
-const HomeSectionFeedback = ({ style }: any) => {
-  const [feedbacks, setFeedbacks] = useState<IFeedback[]>([]);
-  const [isLoading, setLoading] = useState<boolean>(true);
-  const dataLoad = Array.from({ length: 3 }, (_, i) => i + 1);
+interface HomeSectionFeedbackProps {
+  style?: boolean;
+  initialFeedbacks?: IFeedback[];
+}
 
-  const { data } = useSWR(
-    'feedback-list',
+const HomeSectionFeedback = ({
+  style,
+  initialFeedbacks = [],
+}: HomeSectionFeedbackProps) => {
+  const dataLoad = Array.from({ length: 3 }, (_, i) => i + 1);
+  const sliderRef = useRef<Slider | null>(null);
+
+  const hasInitialData = initialFeedbacks.length > 0;
+
+  const { data, isLoading } = useSWR(
+    hasInitialData ? null : 'feedback-list',
     () => fetchApiFeedbackList({ page: 1, limit: 5 }),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      dedupingInterval: 60000, // 1 minute
+      dedupingInterval: 60000,
     },
   );
 
-  useEffect(() => {
-    if (data) {
-      setFeedbacks(data.data);
-      setLoading(false);
-      console.log('res feedback', data.data);
-    }
-  }, [data]);
-
-  const sliderRef = useRef<Slider | null>(null);
+  const feedbacks = hasInitialData ? initialFeedbacks : data?.data ?? [];
+  const showLoading = !hasInitialData && isLoading;
 
   const handlePrevClick = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickPrev();
-    }
+    sliderRef.current?.slickPrev();
   };
 
   const handleNextClick = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickNext();
-    }
+    sliderRef.current?.slickNext();
   };
 
   return (
@@ -87,19 +85,15 @@ const HomeSectionFeedback = ({ style }: any) => {
         <div className="position-relative z-1">
           <div className="row">
             <div className="col-xl-6 col-lg-8">
-              <div className="title-one pe-xxl-5 mb-30 xl-mb-40 wow fadeInUp">
+              <div className="title-one pe-xxl-5 mb-30 xl-mb-40">
                 <h3>
                   Client{' '}
                   <span>
                     Feedback{' '}
-                    <Image
-                      src={titleShape_1}
-                      alt="feedback image"
-                      className="lazy-img"
-                    />
+                    <Image src={titleShape_1} alt="" />
                   </span>
                 </h3>
-                <p className={`fs-20 mt-xs`}>
+                <p className="fs-20 mt-xs">
                   Client satisfaction speaks louder than our words. Hear from
                   them.
                 </p>
@@ -107,14 +101,13 @@ const HomeSectionFeedback = ({ style }: any) => {
             </div>
           </div>
 
-          {/* //for loading */}
-          {isLoading && (
+          {showLoading ? (
             <Slider
               {...setting}
               ref={sliderRef}
               className="feedback-slider-two"
             >
-              {dataLoad.map((item, index) => (
+              {dataLoad.map((_, index) => (
                 <div key={index} className="item">
                   <div className="feedback-block-four ps-lg-4 pe-lg-4">
                     <Skeleton active />
@@ -122,46 +115,52 @@ const HomeSectionFeedback = ({ style }: any) => {
                 </div>
               ))}
             </Slider>
-          )}
+          ) : (
+            <Slider
+              {...setting}
+              ref={sliderRef}
+              className="feedback-slider-two"
+            >
+              {feedbacks.map((item) => (
+                <div key={item.feedback_id} className="item">
+                  <div className="feedback-block-four ps-lg-4 pe-lg-4">
+                    <div className="d-flex align-items-center">
+                      <Image
+                        src={
+                          item.profile_image && item.profile_image !== ''
+                            ? item.profile_image
+                            : '/assets/images/default-image/profile-default.jpg'
+                        }
+                        alt={item.profile_name || 'Client profile'}
+                        className="rounded-circle avatar"
+                        width={60}
+                        height={60}
+                      />
 
-          {/* section feedback client */}
-          <Slider {...setting} ref={sliderRef} className="feedback-slider-two">
-            {feedbacks.map((item) => (
-              <div key={item.feedback_id} className="item">
-                <div className="feedback-block-four ps-lg-4 pe-lg-4">
-                  <div className="d-flex align-items-center">
-                    <Image
-                      src={
-                        item.profile_image && item.profile_image !== ''
-                          ? item.profile_image
-                          : '/assets/images/default-image/profile-default.jpg'
-                      }
-                      alt=""
-                      className="rounded-circle avatar lazy-img"
-                      width={200}
-                      height={200}
-                    />
-
-                    <div className="ps-3">
-                      <h6 className="fs-20 m0">{item.profile_name}</h6>
-                      <span className="fs-16"> Indonesia </span>
+                      <div className="ps-3">
+                        <h6 className="fs-20 m0">{item.profile_name}</h6>
+                        <span className="fs-16">Indonesia</span>
+                      </div>
                     </div>
-                  </div>
 
-                  <blockquote>
-                    &quot; {item.comment.replace('<p>', '').replace('</p>', '')}{' '}
-                    &quot;
-                  </blockquote>
-                  <ul className="rating style-none d-flex">
-                    <li>
-                      <Rating initialValue={5} size={20} readonly={true} />
-                    </li>
-                  </ul>
-                  <Image src={quoteIcon} alt="" className="icon lazy-img" />
+                    <blockquote>
+                      &quot;
+                      {item.comment
+                        ? item.comment.replace(/<\/?p>/g, '')
+                        : ''}
+                      &quot;
+                    </blockquote>
+                    <ul className="rating style-none d-flex">
+                      <li>
+                        <Rating initialValue={5} size={20} readonly={true} />
+                      </li>
+                    </ul>
+                    <Image src={quoteIcon} alt="" className="icon" />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </Slider>
+              ))}
+            </Slider>
+          )}
 
           <ul className="slider-arrows slick-arrow-two d-flex justify-content-center style-none md-mt-30">
             <li onClick={handlePrevClick} className="prev_c slick-arrow">
@@ -178,13 +177,12 @@ const HomeSectionFeedback = ({ style }: any) => {
           <Image
             src={feedbackShape_1}
             alt=""
-            className="lazy-img shapes shape_01 wow fadeInDown"
-            data-wow-delay="0.2s"
+            className="shapes shape_01"
           />
           <Image
             src={feedbackShape_2}
             alt=""
-            className="lazy-img shapes shape_02 wow fadeInUp"
+            className="shapes shape_02"
           />
         </>
       )}

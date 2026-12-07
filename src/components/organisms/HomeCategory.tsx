@@ -1,12 +1,16 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import Slider from 'react-slick';
-import React, { useRef, useEffect, useState } from 'react';
-
-import { fetchApiMasterLocation } from '@/api/master-location.api';
+import React, { useRef } from 'react';
 import { Skeleton } from 'antd';
 import useSWR from 'swr';
+
+import { fetchApiMasterLocation } from '@/api/master-location.api';
+
+const FALLBACK_LOCATION_IMAGE =
+  'https://res.cloudinary.com/servicebizimage/image/upload/v1745684894/Jardine%20Asia%20Pasific/Popular%20Location/gxqieczyqughgi60gc38.png';
 
 const setting = {
   infinite: true,
@@ -41,47 +45,47 @@ const setting = {
   ],
 };
 
-const HomeSectionCategory = () => {
-  const [popularLocations, setPopularLocation] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const dataLoad = Array.from({ length: 6 }, (_, i) => i + 1);
+interface HomeSectionCategoryProps {
+  initialLocations?: any[];
+}
 
-  const { data: popularLocationsData } = useSWR(
-    'popular-locations',
+const HomeSectionCategory = ({
+  initialLocations = [],
+}: HomeSectionCategoryProps) => {
+  const dataLoad = Array.from({ length: 6 }, (_, i) => i + 1);
+  const sliderRef = useRef<Slider | null>(null);
+
+  const hasInitialData = initialLocations.length > 0;
+
+  const { data: popularLocationsData, isLoading } = useSWR(
+    hasInitialData ? null : 'popular-locations',
     fetchApiMasterLocation,
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
-      dedupingInterval: 60000, // 1 minute
+      dedupingInterval: 60000,
     },
   );
 
-  useEffect(() => {
-    if (popularLocationsData) {
-      setPopularLocation(popularLocationsData.data);
-      setLoading(false);
-    }
-  }, [popularLocationsData]);
+  const popularLocations = hasInitialData
+    ? initialLocations
+    : popularLocationsData?.data ?? [];
 
-  const sliderRef = useRef<Slider | null>(null);
+  const showLoading = !hasInitialData && isLoading;
 
   const handlePrevClick = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickPrev();
-    }
+    sliderRef.current?.slickPrev();
   };
 
   const handleNextClick = () => {
-    if (sliderRef.current) {
-      sliderRef.current.slickNext();
-    }
+    sliderRef.current?.slickNext();
   };
 
   return (
     <div className="block-feature-three mt-40 xl-mt-100 md-mt-20">
-      {loading && (
+      {showLoading && (
         <div className="container">
-          <div className="title-one text-center mb-20 xl-mb-10 md-mb-30 wow fadeInUp">
+          <div className="title-one text-center mb-20 xl-mb-10 md-mb-30">
             <h2>Explore Popular Location</h2>
           </div>
 
@@ -94,12 +98,9 @@ const HomeSectionCategory = () => {
               <div key={index} className="item-first">
                 <div
                   className="location-card-new position-relative z-1 d-flex align-items-center md-h-[200px]"
-                  style={{
-                    height: '300px',
-                    backgroundImage: '',
-                  }}
+                  style={{ height: '300px' }}
                 >
-                  <div className="content text-center w-100 tran3s lazy-img">
+                  <div className="content text-center w-100 tran3s">
                     <Skeleton active />
                   </div>
                 </div>
@@ -109,10 +110,10 @@ const HomeSectionCategory = () => {
         </div>
       )}
 
-      {popularLocations.length > 0 && (
+      {!showLoading && popularLocations.length > 0 && (
         <div className="container">
-          <div className="title-one text-center mb-20 xl-mb-10 md-mb-30 wow fadeInUp">
-            <h4>Explore Popular Location</h4>
+          <div className="title-one text-center mb-20 xl-mb-10 md-mb-30">
+            <h2>Explore Popular Location</h2>
           </div>
           <Slider
             {...setting}
@@ -122,25 +123,32 @@ const HomeSectionCategory = () => {
             {popularLocations.map((item: any) => (
               <div key={item.id} className="item-first">
                 <div
-                  className={`location-card-new position-relative z-1 d-flex align-items-center md-h-[200px] lazy-img`}
-                  style={{
-                    height: '300px',
-                    // width: '200px',
-                    backgroundImage:
-                      item.url_image && item.url_image !== ''
-                        ? `url(${item.url_image})`
-                        : `url(https://res.cloudinary.com/servicebizimage/image/upload/v1745684894/Jardine%20Asia%20Pasific/Popular%20Location/gxqieczyqughgi60gc38.png)`,
-                  }}
+                  className="location-card-new position-relative z-1 d-flex align-items-center md-h-[200px]"
+                  style={{ height: '300px' }}
                 >
+                  <Image
+                    src={
+                      item.url_image && item.url_image !== ''
+                        ? item.url_image
+                        : FALLBACK_LOCATION_IMAGE
+                    }
+                    alt={`Sewa kantor di ${item.location_name} - Jakarta Asia Property`}
+                    fill
+                    sizes="(max-width: 500px) 100vw, (max-width: 1200px) 33vw, 17vw"
+                    style={{ objectFit: 'cover', zIndex: -2 }}
+                  />
                   <div className="content text-center w-100 tran3s">
-                    <h5 className="text-white font-garamond fw-normal">
+                    <h3 className="text-white font-garamond fw-normal fs-4">
                       {item.location_name}
-                    </h5>
+                    </h3>
                   </div>
                   <Link
-                    href={`/properties?location=${item.location_name}`}
+                    href={`/properties?location=${encodeURIComponent(
+                      item.location_name,
+                    )}`}
                     className="stretched-link"
-                  ></Link>
+                    aria-label={`Lihat properti di ${item.location_name}`}
+                  />
                 </div>
               </div>
             ))}

@@ -1,33 +1,25 @@
-'use client';
-
-import { useSearchParams } from 'next/navigation';
-
-import ListProperty from '@/components/property-list';
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Wrapper from '@/layouts/Wrapper';
+import PropertiesClient from '@/components/property-list/PropertiesClient';
 
-const Index = () => {
-  const searchParams = useSearchParams();
+export const metadata: Metadata = {
+  title: 'Sewa Kantor & Daftar Properti Komersial Jakarta',
+  description:
+    'Temukan gedung perkantoran, serviced office, virtual office, dan coworking space terbaik di Jakarta & Jabodetabek bersama Jakarta Asia Property (PT Jardine Asia Pacific).',
+  alternates: {
+    canonical: '/properties',
+  },
+};
 
-  const keywordParams = searchParams.get('keyword') || undefined; // Default ke string kosong
-  const locationParams = searchParams.get('location') || undefined; // Default ke string kosong
-  const propertyTypeParams = searchParams.get('property_type') || undefined; // Default ke string kosong
-  const propertyStatusParams = searchParams.get('property_status') || undefined; // Default ke string kosong
-  
-  console.log('[CSR] Keyword Params:', searchParams.get('keyword'));
-  console.log('[CSR] Location Params:', searchParams.get('location'));
-  console.log('[CSR] Property Type Params:', searchParams.get('property_type'));
-  console.log('[CSR] Property Status Params:', searchParams.get('property_status'));
-
+const PropertiesPage = () => {
   return (
     <Wrapper>
-      <ListProperty
-        keyword={keywordParams}
-        location={locationParams}
-        propertyType={propertyTypeParams}
-        propertyStatus={propertyStatusParams}
-      />
+      <Suspense fallback={<div className="pt-150 pb-150 text-center">Loading properties...</div>}>
+        <PropertiesClient />
+      </Suspense>
     </Wrapper>
   );
 };
 
-export default Index;
+export default PropertiesPage;

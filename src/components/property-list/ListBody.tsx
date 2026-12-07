@@ -1,5 +1,8 @@
 'use client';
 
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+
 import {
   LocationEnum,
   PropertyStatusEnum,
@@ -7,7 +10,6 @@ import {
 } from '@/libs/enums';
 import BannerTop from '../organisms/BannerTop';
 import ResultListArea from './ResultArea';
-import { FormEvent, useEffect, useState } from 'react';
 import { IPagination, IProperties, ResponseAPI } from '@/libs/interfaces';
 import { fetchApiProperties } from '@/api/property.api';
 import { ReqPropertiesDTO } from '@/libs/dto/request';
@@ -33,101 +35,99 @@ const ListBody: React.FC<Props> = ({
   const [properties, setProperties] = useState<IProperties[]>([]);
   const [isLoading, setLoading] = useState(true);
 
-  //for select options filter
   const [keyword, setKeyword] = useState<string | undefined>(keywordParams);
   const [location, setLocation] = useState<any>(locationParams);
   const [propertyType, setPropertyType] = useState<any>(propertyTypeParams);
   const [propertyStatus, setPropertyStatus] =
     useState<any>(propertyStatusParams);
 
-  const [sortOption, setSortOption] = useState<string>('');
+  const buildFilter = useCallback(
+    (
+      page: number,
+      loc: any,
+      type: any,
+      status: any,
+      kw: string | undefined,
+    ): ReqPropertiesDTO => {
+      const normalizedLocation =
+        loc && loc !== LocationEnum.ALL_AREA ? loc : undefined;
+
+      return {
+        page,
+        limit: 12,
+        location: normalizedLocation,
+        property_type: type || undefined,
+        property_status: status || undefined,
+        search_keyword: kw && kw.trim() !== '' ? kw.trim() : undefined,
+      };
+    },
+    [],
+  );
 
   useEffect(() => {
-    setKeyword(keywordParams || undefined);
-    setLocation(locationParams || LocationEnum.THAMRIN);
-    setPropertyType(propertyTypeParams || null);
-    setPropertyStatus(propertyStatusParams || null);
-  }, [keywordParams, locationParams, propertyTypeParams, propertyStatusParams]);
+    let active = true;
+    const initialLocation =
+      locationParams && locationParams !== LocationEnum.ALL_AREA
+        ? locationParams
+        : undefined;
 
-  useEffect(() => {
     setKeyword(keywordParams || '');
-
+    setLocation(initialLocation || LocationEnum.ALL_AREA);
     setPropertyType(propertyTypeParams || null);
     setPropertyStatus(propertyStatusParams || null);
-
-    if (locationParams === 'All Area') {
-      locationParams = undefined;
-    } else {
-      setLocation(locationParams || LocationEnum.THAMRIN);
-    }
+    setLoading(true);
 
     const propsFilter: ReqPropertiesDTO = {
       page: 1,
       limit: 12,
       keyword: keywordParams,
-      location: locationParams ?? LocationEnum.THAMRIN,
+      location: initialLocation ?? LocationEnum.THAMRIN,
       property_type: propertyTypeParams,
       property_status: propertyStatusParams,
     };
 
     fetchApiProperties(propsFilter)
       .then((resp) => {
-        setPagination(resp.pagination);
-        setProperties(resp.data);
+        if (!active) return;
+        setPagination(
+          resp.pagination ?? { page: 1, total: 0, total_page: 1 },
+        );
+        setProperties(resp.data ?? []);
         setLoading(false);
-        // dispatch(fetchPaginationOffices(resp.pagination));
-        // dispatch(fetchOfficesList(resp.data));
-        // dispatch(setLoadingOffice(false));
       })
       .catch((err) => {
-        console.log('error get initiate office list');
+        if (!active) return;
+        console.error('error get initiate office list', err);
         setLoading(false);
         setProperties([]);
       });
+
+    return () => {
+      active = false;
+    };
   }, [keywordParams, locationParams, propertyTypeParams, propertyStatusParams]);
 
-  const handlePageClick = async (event: any) => {
+  const fetchFilteredProperties = async (page: number) => {
     setLoading(true);
-
-    const newPage = event.selected + 1;
-
-    let propsFilter: ReqPropertiesDTO = {
-      page: newPage,
-      limit: 12,
-    };
-
-    // if (sortOption.length > 0) {
-    //   propsFilter.sort = sortOption;
-    // }
-
-    if (location !== null || location == 'All Area') {
-      propsFilter.location =
-        location === LocationEnum.ALL_AREA ? null : location;
-    } else {
-      propsFilter.location = undefined;
-    }
-
-    if (propertyType && propertyType !== '') {
-      propsFilter.property_type = propertyType;
-    } else {
-      propsFilter.property_type = undefined;
-    }
-
-    if (keyword && keyword !== '') {
-      propsFilter.search_keyword = keyword;
-    } else {
-      propsFilter.search_keyword = undefined;
-    }
+    const propsFilter = buildFilter(
+      page,
+      location,
+      propertyType,
+      propertyStatus,
+      keyword,
+    );
 
     try {
-      const resp: ResponseAPI<IProperties[]> = await fetchApiProperties(
-        propsFilter,
-      );
+      const resp: ResponseAPI<IProperties[]> =
+        await fetchApiProperties(propsFilter);
 
       if (!resp.error) {
-        setLoading(false);
-        setPagination(resp.pagination);
-        setProperties(resp.data);
+        setPagination(
+          resp.pagination ?? { page: 1, total: 0, total_page: 1 },
+        );
+        setProperties(resp.data ?? []);
+      } else {
+        setProperties([]);
       }
     } catch (error: any) {
       setPagination({
@@ -135,64 +135,21 @@ const ListBody: React.FC<Props> = ({
         total: 0,
         total_page: 1,
       });
-      setLoading(false);
       setProperties([]);
-      throw new Error(error);
+      toast.error('Gagal memuat daftar properti. Silakan coba lagi.');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handlePageClick = async (event: { selected: number }) => {
+    const newPage = event.selected + 1;
+    await fetchFilteredProperties(newPage);
   };
 
   const handleSubmitForm = async (e: FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-
-    let propsFilter: ReqPropertiesDTO = {
-      page: pagination.page,
-      limit: 12,
-    };
-
-    // if (sortOption.length > 0) {
-    //   propsFilter.sort = sortOption;
-    // }
-
-    if (location !== null || location == 'All Area') {
-      propsFilter.location =
-        location === LocationEnum.ALL_AREA ? null : location;
-    } else {
-      propsFilter.location = undefined;
-    }
-
-    if (propertyType && propertyType !== '') {
-      propsFilter.property_type = propertyType;
-    } else {
-      propsFilter.property_type = undefined;
-    }
-
-    if (keyword && keyword !== '') {
-      propsFilter.search_keyword = keyword;
-    } else {
-      propsFilter.search_keyword = undefined;
-    }
-
-    try {
-      const resp: ResponseAPI<IProperties[]> = await fetchApiProperties(
-        propsFilter,
-      );
-
-      if (!resp.error) {
-        setLoading(false);
-        setPagination(resp.pagination);
-        setProperties(resp.data);
-      }
-    } catch (error: any) {
-      setPagination({
-        page: 1,
-        total: 0,
-        total_page: 1,
-      });
-      setLoading(false);
-      setProperties([]);
-      throw new Error(error);
-    }
+    await fetchFilteredProperties(1);
   };
 
   return (

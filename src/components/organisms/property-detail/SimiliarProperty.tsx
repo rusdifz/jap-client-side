@@ -3,15 +3,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import Slider from 'react-slick';
-import useSWR from 'swr';
 import { Spin, Result } from 'antd';
-
-import { fetcher } from '@/libs/utils/fetcher';
-import Error from '@/components/atoms/Error';
-
-import property3Thumb_3 from '@/assets/images/listing/img_15.jpg';
-import { IProperties, ResponseAPI } from '@/libs/interfaces';
 import { useEffect, useState } from 'react';
+
+import Error from '@/components/atoms/Error';
+import { IProperties } from '@/libs/interfaces';
 import { ReqPropertiesDTO } from '@/libs/dto/request';
 import { fetchApiProperties } from '@/api/property.api';
 import { formatCurrency } from '@/libs/helper/convert-currency';
@@ -59,34 +55,42 @@ interface Props {
 
 const CommonSimilarProperty = ({ location, id_except }: Props) => {
   const [isLoading, setLoading] = useState(true);
-  const [propertiesSimiliar, setPropertiesSimiliar] = useState<any[]>([]);
+  const [propertiesSimiliar, setPropertiesSimiliar] = useState<IProperties[]>(
+    [],
+  );
 
   useEffect(() => {
-    // setLocation(LocationEnum.THAMRIN);
-    let propsFilter: ReqPropertiesDTO = {
+    let active = true;
+    const propsFilter: ReqPropertiesDTO = {
       page: 1,
       limit: 12,
-      location: location,
+      location,
       id_except,
     };
 
     setLoading(true);
     fetchApiProperties(propsFilter)
       .then((resp) => {
+        if (!active) return;
+        setPropertiesSimiliar(resp.data ?? []);
         setLoading(false);
-        setPropertiesSimiliar(resp.data);
       })
       .catch((err) => {
-        console.log('error get initiate office list');
+        if (!active) return;
+        console.error('error get similar properties', err);
         setLoading(false);
         setPropertiesSimiliar([]);
       });
-  }, []);
+
+    return () => {
+      active = false;
+    };
+  }, [location, id_except]);
 
   if (isLoading) {
     return (
       <div className="position-relative z-1">
-        <div className="empty-section position-relative z-1 h-[]">
+        <div className="empty-section position-relative z-1">
           <Spin spinning={true} size="small">
             <Result
               status="info"
@@ -101,7 +105,6 @@ const CommonSimilarProperty = ({ location, id_except }: Props) => {
   }
 
   if (!propertiesSimiliar) {
-    console.log('error fetch property detail');
     return (
       <div className="position-relative z-1">
         <Error />
@@ -122,26 +125,21 @@ const CommonSimilarProperty = ({ location, id_except }: Props) => {
                     <div className="tag bg-white text-dark fw-500 border-20">
                       {item.property_status}
                     </div>
-                    {/* <Image
-                    // src={item.thumb ? item.thumb : ''}
-                    src={property3Thumb_3}
-                    className="w-100 border-10"
-                    alt="..."
-                  /> */}
-                    <img
+                    <Image
                       src={
                         item.thumbnail ??
                         '/assets/images/category-dummy/cat-1.png'
                       }
-                      width={100}
-                      height={100}
-                      style={{ height: 220, width: 100 }}
+                      width={320}
+                      height={220}
+                      style={{ height: 220, width: '100%', objectFit: 'cover' }}
                       className="w-100 border-10"
-                      alt="..."
+                      alt={`${item.name} - ${item.location ?? 'Jakarta'}`}
                     />
                     <Link
                       href={`/properties/${item.slug}`}
                       className="btn-four inverse rounded-circle position-absolute"
+                      aria-label={`Lihat detail ${item.name}`}
                     >
                       <i className="bi bi-arrow-up-right"></i>
                     </Link>
@@ -156,14 +154,11 @@ const CommonSimilarProperty = ({ location, id_except }: Props) => {
                   </Link>
                   <div className="address m0 pb-5">{item.location}</div>
                   <div className="pl-footer m0 d-flex align-items-center justify-content-between">
-                    {/* <strong className="price fw-500 color-dark">
-                    Start from Rp. {item.price.rent_sqm}
-                  </strong> */}
                     <p>
                       <b>
                         Start from{' '}
                         {formatCurrency(
-                          `Rp. ${item.price.rent_average.toString()}`,
+                          `Rp. ${item.price?.rent_average ?? 0}`,
                         )}{' '}
                       </b>
                     </p>

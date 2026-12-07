@@ -19,22 +19,22 @@ import client13 from '@/assets/images/client/teltonika.webp';
 import client14 from '@/assets/images/client/fwd.png';
 import client15 from '@/assets/images/client/ideatax.png';
 
-const clientData: StaticImageData[] = [
-  client1,
-  client2,
-  client3,
-  client4,
-  client5,
-  client6,
-  client7,
-  client8,
-  client9,
-  client10,
-  client11,
-  client12,
-  client13,
-  client14,
-  client15,
+const clientData: { src: StaticImageData; name: string }[] = [
+  { src: client1, name: 'Akuo Energy' },
+  { src: client2, name: 'Majoris' },
+  { src: client3, name: 'Nexter' },
+  { src: client4, name: 'Sinarmas Land' },
+  { src: client5, name: 'Tony Blair Institute' },
+  { src: client6, name: 'Westcon' },
+  { src: client7, name: 'Erajaya' },
+  { src: client8, name: 'Logimark' },
+  { src: client9, name: 'Ascendas' },
+  { src: client10, name: 'Evonik' },
+  { src: client11, name: 'Gudang Kripto' },
+  { src: client12, name: 'Lotteria' },
+  { src: client13, name: 'Teltonika' },
+  { src: client14, name: 'FWD' },
+  { src: client15, name: 'Ideatax' },
 ];
 
 const setting = {
@@ -72,7 +72,11 @@ const ListOurClient = () => {
     <Slider {...setting} className="partner-logo-one">
       {clientData.map((brand, i) => (
         <div key={i} className="item">
-          <Image src={brand} alt={`client-` + i + 1} className="lazy-img" />
+          <Image
+            src={brand.src}
+            alt={`${brand.name} - Client of Jakarta Asia Property`}
+            sizes="(max-width: 576px) 50vw, (max-width: 1200px) 25vw, 17vw"
+          />
         </div>
       ))}
     </Slider>

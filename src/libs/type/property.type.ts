@@ -1,7 +1,8 @@
-import { IArticleDetail, IProperty } from '@/libs/interfaces';
+import { IProperty } from '@/libs/interfaces';
 
 export type PropSlug = {
-  slug: any;
+  slug: string;
+  initialProperty?: IProperty | null;
 };
 
 export type PropPropertyDetail = {

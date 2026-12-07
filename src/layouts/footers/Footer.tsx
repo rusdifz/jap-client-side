@@ -1,12 +1,16 @@
-'use client';
-
 const Footer = () => {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <div className="footer-four dark-bg  items-center justify-center ">
-      <p className="text-center text-white fs-16 -pb-20 pt-20">
-        Copyright @2025 Jardine Asia Pasific
-      </p>
-    </div>
+    <footer className="footer-four dark-bg items-center justify-center">
+      <div className="container">
+        <p className="text-center text-white fs-16 mb-0 pt-20 pb-20">
+          &copy; {currentYear} Jakarta Asia Property, a subsidiary of PT Jardine
+          Asia Pacific (Jardine Asia Pasific). All rights reserved.
+        </p>
+      </div>
+    </footer>
   );
 };
+
 export default Footer;

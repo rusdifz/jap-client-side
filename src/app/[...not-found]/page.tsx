@@ -1,9 +1,15 @@
+import type { Metadata } from 'next';
 import Error from '@/components/atoms/Error';
 import Wrapper from '@/layouts/Wrapper';
 
-export const metadata = {
-  title: '404 error || Homy - Real Estate React Next js Template',
+export const metadata: Metadata = {
+  title: 'Halaman Tidak Ditemukan (404)',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
+
 const index = () => {
   return (
     <Wrapper>

@@ -1,7 +1,8 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { toast } from 'react-toastify';
 
 import { IPagination, ResponseAPI, IProperties } from '@/libs/interfaces';
 import { fetchApiProperties } from '@/api/property.api';
@@ -12,7 +13,7 @@ import {
   fetchPaginationOffices,
   setLoadingOffice,
 } from '@/redux/features/officeSlice';
-import { ReqGetDTO, ReqPropertiesDTO } from '@/libs/dto/request';
+import { ReqPropertiesDTO } from '@/libs/dto/request';
 
 const UseSearchOffice = () => {
   const dispatch = useDispatch();
@@ -24,7 +25,6 @@ const UseSearchOffice = () => {
   });
 
   const [isLoading, setLoading] = useState(true);
-
   const [sortOptionNew, setSortOptionNew] = useState<string>('');
   const [location, setLocation] = useState<any>(LocationEnum.THAMRIN);
   const [officeType, setOfficeType] = useState<any>(null);
@@ -34,37 +34,10 @@ const UseSearchOffice = () => {
   const [keyword, setKeyword] = useState<string | null>(null);
   const [propertyStatus, setPropertyStatus] = useState<any>();
 
-  // useEffect(() => {
-  //   let propsFilter: ReqPropertiesDTO = {
-  //     page: 1,
-  //     limit: 12,
-  //     location: LocationEnum.THAMRIN,
-  //   };
-
-  //   setLoading(true);
-  //   dispatch(setLoadingOffice(true));
-  //   fetchApiProperties(propsFilter)
-  //     .then((resp) => {
-  //       setLoading(false);
-  //       setPagination(resp.pagination);
-  //       dispatch(fetchPaginationOffices(resp.pagination));
-  //       dispatch(fetchOfficesList(resp.data));
-  //       dispatch(setLoadingOffice(false));
-  //     })
-  //     .catch((err) => {
-  //       console.log('error get initiate office list');
-  //       setLoading(false);
-  //       dispatch(setLoadingOffice(false));
-  //     });
-  // }, []);
-
-  // handleSortOptionChange
-
   const handleSortNewChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setSortOptionNew(event.target.value);
   };
 
-  // handleLocationChange
   const handleLocationNewChange = (event: ChangeEvent<HTMLSelectElement>) => {
     setLocation(event.target.value);
   };
@@ -73,81 +46,46 @@ const UseSearchOffice = () => {
     setOfficeType(event.target.value);
   };
 
-  // handleAmenityChange
   const handleAmenityNewChange = (event: ChangeEvent<HTMLInputElement>) => {
     const amenity = event.target.value;
-
-    setSelectedAmenitiesNew((prevSelectedAmenities) => {
-      if (prevSelectedAmenities.includes(amenity)) {
-        return prevSelectedAmenities.filter((a) => a !== amenity);
-      } else {
-        return [...prevSelectedAmenities, amenity];
-      }
-    });
+    setSelectedAmenitiesNew((prev) =>
+      prev.includes(amenity)
+        ? prev.filter((a) => a !== amenity)
+        : [...prev, amenity],
+    );
   };
 
-  const handleKeywordChange = (event: ChangeEvent<HTMLSelectElement> | any) => {
+  const handleKeywordChange = (event: ChangeEvent<HTMLInputElement> | any) => {
     setKeyword(event.target.value);
   };
 
-  const handlePageClick = async (event: any) => {
+  const executeSearch = async (page: number) => {
     setLoading(true);
     dispatch(setLoadingOffice(true));
 
-    const newPage = event.selected + 1;
-
-    let propsFilter: ReqPropertiesDTO = {
-      page: newPage,
+    const propsFilter: ReqPropertiesDTO = {
+      page,
       limit: 12,
+      ...(sortOptionNew ? { sort: sortOptionNew } : {}),
+      ...(location && location !== LocationEnum.ALL_AREA
+        ? { location }
+        : {}),
+      ...(officeType ? { property_type: officeType } : {}),
+      ...(selectedAmenitiesNew.length > 0
+        ? { features: selectedAmenitiesNew }
+        : {}),
+      ...(keyword ? { search_keyword: keyword } : {}),
+      ...(propertyStatus ? { property_status: propertyStatus } : {}),
     };
-    console.log('location page ', location);
-
-    if (sortOptionNew.length > 0) {
-      propsFilter.sort = sortOptionNew;
-    }
-
-    if (location !== null || location == 'All Area') {
-      propsFilter.location =
-        location === LocationEnum.ALL_AREA ? null : location;
-    } else {
-      propsFilter.location = undefined;
-    }
-    console.log('office type', officeType);
-
-    if (officeType !== null) {
-      propsFilter.property_type = officeType;
-    } else {
-      propsFilter.property_type = undefined;
-    }
-
-    console.log('amnei', selectedAmenitiesNew);
-
-    if (selectedAmenitiesNew.length > 0) {
-      propsFilter.features = selectedAmenitiesNew;
-    } else {
-      propsFilter.features = undefined;
-    }
-
-    if (keyword !== null) {
-      propsFilter.search_keyword = keyword;
-    } else {
-      propsFilter.search_keyword = undefined;
-    }
-    console.log('filter handle clik', propsFilter);
 
     try {
-      const resp: ResponseAPI<IProperties[]> = await fetchApiProperties(
-        propsFilter,
-      );
-      console.log('page click', newPage);
-      console.log('resp', resp);
+      const resp: ResponseAPI<IProperties[]> =
+        await fetchApiProperties(propsFilter);
 
       if (!resp.error) {
-        setLoading(false);
         dispatch(fetchOfficesList(resp.data));
         dispatch(fetchPaginationOffices(resp.pagination));
         setPagination(resp.pagination);
-        dispatch(setLoadingOffice(false));
       }
     } catch (error: any) {
       setPagination({
@@ -155,88 +93,20 @@ const UseSearchOffice = () => {
         total: 0,
         total_page: 1,
       });
+      toast.error('Gagal memuat data properti.');
+    } finally {
       dispatch(setLoadingOffice(false));
       setLoading(false);
-      throw new Error(error);
     }
   };
 
+  const handlePageClick = async (event: { selected: number }) => {
+    await executeSearch(event.selected + 1);
+  };
+
   const handleSubmitForm = async (e: FormEvent) => {
-    setLoading(true);
-    dispatch(setLoadingOffice(true));
-
     e.preventDefault();
-
-    let propsFilter: ReqPropertiesDTO = {
-      page: pagination.page,
-      limit: 12,
-    };
-
-    if (sortOptionNew !== null) {
-      propsFilter.sort = sortOptionNew;
-    }
-
-    if (location !== null && location != 'All Area') {
-      propsFilter.location = location;
-    } else {
-      propsFilter.location = undefined;
-    }
-
-    if (officeType !== null) {
-      propsFilter.property_type = officeType;
-    } else {
-      propsFilter.property_type = officeType;
-    }
-
-    if (selectedAmenitiesNew.length > 0) {
-      propsFilter.features = selectedAmenitiesNew;
-    } else {
-      propsFilter.features = undefined;
-    }
-
-    if (keyword !== null) {
-      propsFilter.search_keyword = keyword;
-    } else {
-      propsFilter.search_keyword = undefined;
-    }
-
-    if (propertyStatus !== null) {
-      propsFilter.property_status = propertyStatus;
-    } else {
-      propsFilter.property_status = undefined;
-    }
-
-    try {
-      const resp: ResponseAPI<IProperties[]> = await fetchApiProperties(
-        propsFilter,
-      );
-      console.log('resp data', resp);
-
-      if (!resp.error) {
-        dispatch(fetchOfficesList(resp.data));
-        dispatch(fetchPaginationOffices(resp.pagination));
-        setPagination(resp.pagination);
-        dispatch(setLoadingOffice(false));
-        setLoading(false);
-        console.log('pag', pagination);
-        setPagination({
-          page: 1,
-          total: 0,
-          total_page: 1,
-        });
-        setLoading;
-      }
-    } catch (error: any) {
-      // dispatch(fetchOfficesSuccess([]));
-      setPagination({
-        page: 1,
-        total: 0,
-        total_page: 1,
-      });
-      setLoading(false);
-      dispatch(setLoadingOffice(false));
-      throw new Error(error);
-    }
+    await executeSearch(1);
   };
 
   const resetFilters = () => {
@@ -244,7 +114,6 @@ const UseSearchOffice = () => {
     setOfficeType('');
     setLocation('');
     setSelectedAmenitiesNew([]);
-    // setPriceValue([0, maxPrice]);
   };
 
   return {

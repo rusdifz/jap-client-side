@@ -2,49 +2,53 @@
 
 import { useEffect, useState } from 'react';
 import { Spin, Result } from 'antd';
+import ReactPlayer from 'react-player';
 
-import BlogDetailArea from '../../components/organisms/BlogDetail';
 import { fetchApiArticleDetail } from '@/api/article.api';
 import { IArticleDetail } from '@/libs/interfaces';
 import BlogSidebar from '@/components/moleculs/article/BlogSidebar';
-import Link from 'next/link';
-import MediaVideoYoutube from '@/components/organisms/property-detail/MediaVideo';
-import ReactPlayer from 'react-player';
 
 interface PageProps {
   id: string;
+  initialArticle?: IArticleDetail | null;
 }
 
-// icon: [
-//   'fa-brands fa-whatsapp',
-//   'fa-brands fa-x-twitter',
-//   'fa-brands fa-instagram',
-//   'fa-brands fa-viber',
-// ],
-
-const BlogDetails = ({ id }: PageProps) => {
-  const [article, setArticle] = useState<IArticleDetail | null>(null);
-  const [isLoading, setLoading] = useState<boolean>(true);
+const BlogDetails = ({ id, initialArticle = null }: PageProps) => {
+  const [article, setArticle] = useState<IArticleDetail | null>(initialArticle);
+  const [isLoading, setLoading] = useState<boolean>(!initialArticle);
 
   useEffect(() => {
+    if (initialArticle) {
+      setArticle(initialArticle);
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    setLoading(true);
+
     fetchApiArticleDetail(id)
       .then((resp) => {
-        console.log('res', resp);
-
-        setArticle(resp.data);
+        if (!active) return;
+        setArticle(resp?.data ?? null);
         setLoading(false);
       })
       .catch((err) => {
-        console.log('error get articles', err);
+        if (!active) return;
+        console.error('error get articles', err);
         setArticle(null);
         setLoading(false);
       });
-  }, []);
+
+    return () => {
+      active = false;
+    };
+  }, [id, initialArticle]);
 
   if (isLoading) {
     return (
       <div className="position-relative z-1">
-        <div className="empty-section position-relative z-1 ">
+        <div className="empty-section position-relative z-1">
           <Spin spinning={true} size="large">
             <Result
               status="info"
@@ -58,17 +62,11 @@ const BlogDetails = ({ id }: PageProps) => {
     );
   }
 
-  function ArticleContent(htmlContent: any) {
-    return (
-      <div dangerouslySetInnerHTML={{ __html: htmlContent.htmlContent }} />
-    );
+  function ArticleContent({ htmlContent }: { htmlContent: string }) {
+    return <div dangerouslySetInnerHTML={{ __html: htmlContent }} />;
   }
 
   return (
-    // <>
-    //   <BlogDetailArea />
-    // </>
-
     <div className="blog-details border-top mt-130 xl-mt-100 pt-100 xl-pt-80 mb-150 xl-mb-100">
       <div className="container">
         <div className="row gx-xl-5">
@@ -77,7 +75,7 @@ const BlogDetails = ({ id }: PageProps) => {
               <div className="post-info">
                 {article?.created_by}. {article?.updated_at}
               </div>
-              <h3 className="blog-title">{article?.title}</h3>
+              <h1 className="blog-title h3">{article?.title}</h1>
             </div>
           </div>
         </div>
@@ -95,13 +93,12 @@ const BlogDetails = ({ id }: PageProps) => {
 
               {article?.content && (
                 <div className="post-data pt-50 md-pt-30">
-                  <ArticleContent htmlContent={article?.content} />
+                  <ArticleContent htmlContent={article.content} />
                 </div>
               )}
 
-              {/* area video */}
               {article?.url_youtube && (
-                <div className="post-data pt-20 md-pt-30  pb-20 md-pb-30">
+                <div className="post-data pt-20 md-pt-30 pb-20 md-pb-30">
                   <ReactPlayer
                     className="react-player"
                     url={article.url_youtube}
@@ -115,25 +112,6 @@ const BlogDetails = ({ id }: PageProps) => {
               <div className="bottom-widget d-sm-flex align-items-center justify-content-between">
                 <ul className="d-flex align-items-center tags style-none pt-20">
                   <li>Tag: {article?.tags}</li>
-                  {/* <li>
-                    <Link href="#">Apartments,</Link>
-                  </li>
-                  <li>
-                    <Link href="#">loan,</Link>
-                  </li>
-                  <li>
-                    <Link href="#">Sale</Link>
-                  </li> */}
-                </ul>
-                <ul className="d-flex share-icon align-items-center style-none pt-20">
-                  {/* <li>Share:</li> */}
-                  {/* {icon.map((icon, index) => (
-                  <li key={index}>
-                    <Link href="#">
-                      <i className={icon}></i>
-                    </Link>
-                  </li>
-                ))} */}
                 </ul>
               </div>
             </article>

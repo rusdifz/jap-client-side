@@ -4,7 +4,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import Faq from '@/components/moleculs/Faq';
-import Count from '@/components/atoms/Count';
 
 const HomeSectionAboutUs = () => {
   return (
@@ -12,9 +11,8 @@ const HomeSectionAboutUs = () => {
       <div className="position-relative z-1">
         <div className="container container-large">
           <div className="row">
-            <div className="col-xl-5 col-lg-6 ms-auto order-lg-last wow fadeInRight">
+            <div className="col-xl-5 col-lg-6 ms-auto order-lg-last">
               <div className="pb-5 xl-pb-50 position-relative z-1">
-                {}
                 <div className="title-one mb-55 lg-mb-20">
                   <h3>
                     Find Your{' '}
@@ -24,8 +22,7 @@ const HomeSectionAboutUs = () => {
                         src="/assets/images/shape/title_shape_03.svg"
                         width={200}
                         height={200}
-                        alt="about us image"
-                        className="lazy-img"
+                        alt=""
                       />
                     </span>{' '}
                     Match Easily.
@@ -44,28 +41,26 @@ const HomeSectionAboutUs = () => {
                     <span>More Details</span>
                   </Link>
                 </div>
-                {}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="media-gallery wow fadeInLeft">
-          <div
-            className="bg"
-            style={{
-              backgroundImage: `url(/assets/images/banner/banner-image-3.jpg)`,
-            }}
-          >
+        <div className="media-gallery">
+          <div className="bg position-relative overflow-hidden">
+            <Image
+              src="/assets/images/banner/banner-image-3.jpg"
+              alt="Jakarta Asia Property - PT Jardine Asia Pacific Commercial Office Buildings"
+              fill
+              sizes="(max-width: 991px) 100vw, 50vw"
+              style={{ objectFit: 'cover', objectPosition: 'center' }}
+            />
             <div className="card-style-three p0">
               <div className="bg-wrapper text-center">
-                {/* <h2>
-                  <Count number={7} />+
-                </h2> */}
-                <h1>
+                <h2>
                   7 <br /> Years Experience <br />
                   with proud.
-                </h1>
+                </h2>
               </div>
             </div>
           </div>

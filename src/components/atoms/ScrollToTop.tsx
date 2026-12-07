@@ -1,48 +1,38 @@
-"use client"
-import UseSticky from "@/hooks/UseSticky";
-import { useState, useEffect } from "react";
+'use client';
+import UseSticky from '@/hooks/UseSticky';
+import { useState, useEffect } from 'react';
 
 const ScrollToTop = () => {
-   const { sticky }: { sticky: boolean } = UseSticky();
+  const { sticky }: { sticky: boolean } = UseSticky();
+  const [showScroll, setShowScroll] = useState(false);
 
-   const [showScroll, setShowScroll] = useState(false);
+  const scrollTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-   const checkScrollTop = () => {
-      if (!showScroll && window.pageYOffset > 400) {
-         setShowScroll(true);
-      } else if (showScroll && window.pageYOffset <= 400) {
-         setShowScroll(false);
-      }
-   };
+  useEffect(() => {
+    const checkScrollTop = () => {
+      setShowScroll(window.pageYOffset > 400);
+    };
 
-   const scrollTop = () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-   };
+    window.addEventListener('scroll', checkScrollTop, { passive: true });
+    return () => window.removeEventListener('scroll', checkScrollTop);
+  }, []);
 
-   // useEffect(() => {
-   //    window.addEventListener("scroll", checkScrollTop);
-   //    return () => window.removeEventListener("scroll", checkScrollTop);
-   // }, []);
-   useEffect(() => {
-      const checkScrollTop = () => {
-         if (!showScroll && window.pageYOffset > 400) {
-            setShowScroll(true);
-         } else if (showScroll && window.pageYOffset <= 400) {
-            setShowScroll(false);
-         }
-      };
+  return (
+    <div
+      onClick={scrollTop}
+      className={`scroll-top ${sticky || showScroll ? 'active' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label="Scroll to top"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') scrollTop();
+      }}
+    >
+      <i className="bi bi-arrow-up-short"></i>
+    </div>
+  );
+};
 
-      window.addEventListener("scroll", checkScrollTop);
-      return () => window.removeEventListener("scroll", checkScrollTop);
-   }, [checkScrollTop]);
-
-   return (
-      <>
-         <div onClick={scrollTop} className={`scroll-top ${sticky ? "active" : ""}`}>
-            <i className="bi bi-arrow-up-short"></i>
-         </div>
-      </>
-   )
-}
-
-export default ScrollToTop
+export default ScrollToTop;

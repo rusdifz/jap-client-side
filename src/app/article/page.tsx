@@ -1,9 +1,14 @@
+import type { Metadata } from 'next';
 import ArticleList from '@/layouts/article-list';
 import Wrapper from '@/layouts/Wrapper';
-import { useEffect } from 'react';
 
-export const metadata = {
-  title: 'Article Publication Jardine Asia Pasific',
+export const metadata: Metadata = {
+  title: 'Artikel & Publikasi Properti',
+  description:
+    'Berita, artikel, dan wawasan terbaru seputar pasar perkantoran dan properti komersial Jakarta dari Jakarta Asia Property (PT Jardine Asia Pacific).',
+  alternates: {
+    canonical: '/article',
+  },
 };
 
 const index = () => {
